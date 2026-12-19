@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Guest {
+  id       Int       @id @default(autoincrement())
+  fullName String
+  phones   String[]
+  bookings Booking[]
+}
+
+model RoomType {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  pricePerNight Decimal  @db.Decimal(10, 2)
+  rooms         Room[]
+}
+
+model Room {
+  id           Int           @id @default(autoincrement())
+  number       String        @unique
+  roomTypeId   Int
+  roomType     RoomType      @relation(fields: [roomTypeId], references: [id])
+  bookingRooms BookingRoom[]
+}
+
+model Service {
+  id              Int              @id @default(autoincrement())
+  name            String           @unique
+  price           Decimal          @db.Decimal(10, 2)
+  bookingServices BookingService[]
+}
+
+model Booking {
+  id              Int              @id @default(autoincrement())
+  bookingDate     DateTime
+  paymentMethod   String
+  status          String
+  guestId         Int
+  guest           Guest            @relation(fields: [guestId], references: [id])
+  bookingRooms    BookingRoom[]
+  bookingServices BookingService[]
+}
+
+model BookingRoom {
+  id             Int      @id @default(autoincrement())
+  bookingId      Int
+  roomId         Int
+  priceAtBooking Decimal  @db.Decimal(10, 2)
+  booking        Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  room           Room     @relation(fields: [roomId], references: [id])
+
+  @@unique([bookingId, roomId])
+}
+
+model BookingService {
+  id           Int      @id @default(autoincrement())
+  bookingId    Int
+  serviceId    Int
+  quantity     Int
+  priceAtOrder Decimal  @db.Decimal(10, 2)
+  booking      Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  service      Service  @relation(fields: [serviceId], references: [id])
+
+  @@unique([bookingId, serviceId])
+}
