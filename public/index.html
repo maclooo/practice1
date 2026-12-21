@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Booking</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">Hotel Booking</h1>
+
+            <nav class="navigation">
+                <a href="#home">Главная</a>
+                <a href="#rooms">Номера</a>
+                <a href="#about">О нас</a>
+                <a href="#login">Войти</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section id="home" class="hero">
+            <div class="container">
+                <h2>Добро пожаловать в нашу гостиницу</h2>
+                <p>Комфортное проживание и удобное бронирование номеров.</p>
+                <a href="#rooms" class="button">Посмотреть номера</a>
+            </div>
+        </section>
+
+        <section id="rooms" class="section">
+            <div class="container">
+                <h2>Наши номера</h2>
+
+                <div class="room-list">
+                    <article class="room-card">
+                        <h3>Стандарт</h3>
+                        <p>Уютный номер для комфортного отдыха.</p>
+                        <p class="price">3 000 ₽ / ночь</p>
+                        <button class="button">Забронировать</button>
+                    </article>
+
+                    <article class="room-card">
+                        <h3>Комфорт</h3>
+                        <p>Просторный номер с дополнительными удобствами.</p>
+                        <p class="price">5 000 ₽ / ночь</p>
+                        <button class="button">Забронировать</button>
+                    </article>
+
+                    <article class="room-card">
+                        <h3>Люкс</h3>
+                        <p>Номер повышенной комфортности.</p>
+                        <p class="price">8 000 ₽ / ночь</p>
+                        <button class="button">Забронировать</button>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section id="about" class="section">
+            <div class="container">
+                <h2>О гостинице</h2>
+                <p>Наша система позволяет просматривать номера
+                   и оформлять бронирование онлайн.</p>
+            </div>
+        </section>
+
+        <section id="login" class="section">
+            <div class="container">
+                <h2>Авторизация</h2>
+
+                <form>
+                    <input type="email" placeholder="Электронная почта">
+                    <input type="password" placeholder="Пароль">
+                    <button type="submit" class="button">Войти</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>Hotel Booking 2026</p>
+    </footer>
+
+</body>
+</html>
