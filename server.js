@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config();const path = require('path');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -12,7 +12,7 @@ const app = express();
 const JWT_SECRET = 'super_secret_key_123';
 
 app.use(express.json());
-
+app.use(express.static(path.join(__dirname, 'public')));
 function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader) {
