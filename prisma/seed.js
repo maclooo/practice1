@@ -1,6 +1,7 @@
 import "dotenv/config";
 import pkg from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import bcrypt from "bcryptjs";
 
 const { PrismaClient } = pkg;
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
@@ -21,7 +22,7 @@ const rawBookings = [
       { name: "Трансфер", price: 1500, qty: 1 },
     ],
     paymentMethod: "Карта",
-    status: "Подтв.",
+    status: "Подтверждён",
   },
   {
     id: 102,
@@ -34,7 +35,7 @@ const rawBookings = [
       { name: "Ужин", price: 1800, qty: 1 },
     ],
     paymentMethod: "СБП",
-    status: "Заверш.",
+    status: "Подтверждён",
   },
   {
     id: 103,
@@ -47,7 +48,7 @@ const rawBookings = [
       { name: "Позд. выезд", price: 1500, qty: 1 },
     ],
     paymentMethod: "Карта",
-    status: "Ожид.",
+    status: "Новый",
   },
   {
     id: 104,
@@ -57,7 +58,7 @@ const rawBookings = [
     rooms: [{ number: "104", type: "Стандарт", price: 3500 }],
     services: [{ name: "Парковка", price: 500, qty: 2 }],
     paymentMethod: "Нал.",
-    status: "Заверш.",
+    status: "Подтверждён",
   },
   {
     id: 105,
@@ -73,7 +74,7 @@ const rawBookings = [
       { name: "Завтрак", price: 800, qty: 4 },
     ],
     paymentMethod: "Карта",
-    status: "Подтв.",
+    status: "Подтверждён",
   },
   {
     id: 106,
@@ -83,7 +84,7 @@ const rawBookings = [
     rooms: [{ number: "101", type: "Стандарт", price: 3500 }],
     services: [{ name: "Завтрак", price: 800, qty: 1 }],
     paymentMethod: "СБП",
-    status: "Отмен.",
+    status: "Отменён",
   },
   {
     id: 107,
@@ -99,7 +100,7 @@ const rawBookings = [
       { name: "Парковка", price: 500, qty: 3 },
     ],
     paymentMethod: "Карта",
-    status: "Подтв.",
+    status: "Подтверждён",
   },
 ];
 
@@ -193,6 +194,32 @@ async function main() {
           create: bookingServicesData,
         },
       },
+    });
+  }
+
+  const testAccounts = [
+    { fullName: "Тестовый пользователь", email: "tester@mail.ru", password: "123", role: "USER" },
+    { fullName: "Тестовый пользователь", email: "testuser@example.com", password: "Test123456", role: "USER" },
+    { fullName: "Тестовый менеджер", email: "manager@example.com", password: "Manager123456", role: "MANAGER" },
+    { fullName: "Тестовый администратор", email: "admin@example.com", password: "Admin123456", role: "ADMIN" }
+  ];
+
+  for (const account of testAccounts) {
+    const password = await bcrypt.hash(account.password, 10);
+    await prisma.guest.upsert({
+      where: { email: account.email },
+      update: {
+        fullName: account.fullName,
+        password,
+        role: account.role
+      },
+      create: {
+        fullName: account.fullName,
+        email: account.email,
+        password,
+        role: account.role,
+        phones: []
+      }
     });
   }
 

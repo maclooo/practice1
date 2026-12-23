@@ -1,29 +1,22 @@
-
 document.addEventListener("DOMContentLoaded", () => {
     const bookingDateInput = document.querySelector("#booking-date");
-
     const today = new Date();
     const localDate = new Date(
         today.getTime() - today.getTimezoneOffset() * 60000
     ).toISOString().split("T")[0];
 
     bookingDateInput.min = localDate;
-
-    loadRooms();
+    loadRooms(bookingDateInput);
 });
 
-async function loadRooms() {
+async function loadRooms(bookingDateInput) {
     const roomList = document.querySelector("#room-list");
 
     try {
         const response = await fetch("/rooms");
-
-        if (!response.ok) {
-            throw new Error("Не удалось загрузить номера.");
-        }
+        if (!response.ok) throw new Error("Не удалось загрузить номера.");
 
         const rooms = await response.json();
-
         roomList.innerHTML = "";
 
         if (rooms.length === 0) {
@@ -43,19 +36,19 @@ async function loadRooms() {
 
             const price = document.createElement("p");
             price.classList.add("price");
-            price.textContent =
-                `${Number(room.roomType.pricePerNight).toLocaleString("ru-RU")} ₽ / ночь`;
+            price.textContent = `${Number(room.roomType.pricePerNight).toLocaleString("ru-RU")} ₽ / ночь`;
 
             const button = document.createElement("button");
             button.classList.add("button");
-            button.textContent = "Забронировать";
+            button.textContent = "Добавить в корзину";
 
             button.addEventListener("click", async () => {
-                const bookingDate = document.querySelector("#booking-date").value;
+                const bookingDate = bookingDateInput.value;
                 const token = sessionStorage.getItem("token");
 
                 if (!token) {
-                    alert("Для бронирования необходимо авторизоваться.");
+                    alert("Для добавления номера в корзину необходимо авторизоваться.");
+                    window.location.href = "login.html";
                     return;
                 }
 
@@ -71,20 +64,14 @@ async function loadRooms() {
                             "Content-Type": "application/json",
                             "Authorization": `Bearer ${token}`
                         },
-                        body: JSON.stringify({
-                            roomId: room.id,
-                            bookingDate: bookingDate
-                        })
+                        body: JSON.stringify({ roomId: room.id, bookingDate })
                     });
 
                     const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || "Не удалось добавить номер.");
 
-                    if (!response.ok) {
-                        throw new Error(data.error || "Не удалось забронировать номер.");
-                    }
-
-                    alert(`Успешно! ${data.message}. Стоимость: ${data.totalPrice} ₽`);
-
+                    alert(data.message);
+                    window.location.href = "cart.html";
                 } catch (error) {
                     alert(error.message);
                 }
@@ -93,7 +80,6 @@ async function loadRooms() {
             card.append(title, description, price, button);
             roomList.appendChild(card);
         });
-
     } catch (error) {
         roomList.textContent = error.message;
     }
