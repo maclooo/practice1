@@ -86,3 +86,53 @@ test('POST /bookings/add-room denies access without token', async () => {
   });
   assert.equal(res.status, 401);
 });
+
+test('POST /register does not allow assigning ADMIN role', async () => {
+  const email = `role-test-${Date.now()}@example.com`;
+  const res = await fetch(BASE_URL + '/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fullName: 'Role test',
+      email,
+      password: 'Test123456',
+      role: 'ADMIN'
+    })
+  });
+  assert.equal(res.status, 201);
+  const data = await res.json();
+  assert.equal(data.role, 'USER');
+});
+
+test('USER cannot view manager bookings', async () => {
+  const loginRes = await fetch(BASE_URL + '/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'tester@mail.ru', password: '123' })
+  });
+  const loginData = await loginRes.json();
+
+  const res = await fetch(BASE_URL + '/manager/bookings', {
+    headers: { Authorization: 'Bearer ' + loginData.token }
+  });
+  assert.equal(res.status, 403);
+});
+
+test('USER cannot add rooms', async () => {
+  const loginRes = await fetch(BASE_URL + '/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'tester@mail.ru', password: '123' })
+  });
+  const loginData = await loginRes.json();
+
+  const res = await fetch(BASE_URL + '/rooms', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + loginData.token
+    },
+    body: JSON.stringify({ number: '999', roomTypeId: 1 })
+  });
+  assert.equal(res.status, 403);
+});
