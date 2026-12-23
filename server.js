@@ -364,7 +364,9 @@ app.get('/manager/bookings', authMiddleware, requireRole('MANAGER', 'ADMIN'), as
   const bookings = await prisma.booking.findMany({
     where: { status: { not: 'В корзине' } },
     include: {
-      guest: true,
+      guest: {
+        select: { id: true, fullName: true, email: true, phones: true }
+      },
       bookingRooms: {
         include: { room: { include: { roomType: true } } }
       },
