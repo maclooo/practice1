@@ -134,6 +134,11 @@ app.get('/rooms', async (req, res) => {
   res.json(rooms);
 });
 
+app.get('/room-types', async (req, res) => {
+  const roomTypes = await prisma.roomType.findMany({ orderBy: { name: 'asc' } });
+  res.json(roomTypes);
+});
+
 app.post('/rooms', authMiddleware, requireRole('ADMIN'), async (req, res) => {
   const { number, roomTypeId } = req.body;
   const parsedRoomTypeId = Number(roomTypeId);
