@@ -1,6 +1,7 @@
 import "dotenv/config";
 import pkg from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import bcrypt from "bcryptjs";
 
 const { PrismaClient } = pkg;
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
@@ -193,6 +194,32 @@ async function main() {
           create: bookingServicesData,
         },
       },
+    });
+  }
+
+  const testAccounts = [
+    { fullName: "Тестовый пользователь", email: "tester@mail.ru", password: "123", role: "USER" },
+    { fullName: "Тестовый пользователь", email: "testuser@example.com", password: "Test123456", role: "USER" },
+    { fullName: "Тестовый менеджер", email: "manager@example.com", password: "Manager123456", role: "MANAGER" },
+    { fullName: "Тестовый администратор", email: "admin@example.com", password: "Admin123456", role: "ADMIN" }
+  ];
+
+  for (const account of testAccounts) {
+    const password = await bcrypt.hash(account.password, 10);
+    await prisma.guest.upsert({
+      where: { email: account.email },
+      update: {
+        fullName: account.fullName,
+        password,
+        role: account.role
+      },
+      create: {
+        fullName: account.fullName,
+        email: account.email,
+        password,
+        role: account.role,
+        phones: []
+      }
     });
   }
 
