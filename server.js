@@ -232,11 +232,14 @@ app.post('/bookings/add-room', authMiddleware, async (req, res) => {
   let booking = await prisma.booking.findFirst({
     where: {
       guestId: req.user.id,
-      bookingDate: targetDate,
       status: 'В корзине'
     },
     orderBy: { id: 'desc' }
   });
+
+  if (booking && booking.bookingDate.getTime() !== targetDate.getTime()) {
+    return res.status(409).json({ error: 'В корзине уже есть номера на другую дату. Оформите заказ или удалите номера.' });
+  }
 
   if (!booking) {
     booking = await prisma.booking.create({
