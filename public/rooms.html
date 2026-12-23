@@ -23,6 +23,29 @@
         <section class="section">
             <div class="container">
                 <h2>Наши номера</h2>
+                <form id="room-filters" class="room-filters" role="search">
+                    <label>Номер комнаты
+                        <input type="search" name="search" placeholder="Например, 101">
+                    </label>
+                    <label>Категория
+                        <select name="roomTypeId" disabled>
+                            <option value="">Все категории</option>
+                        </select>
+                    </label>
+                    <label>Цена до, ₽ за ночь
+                        <input type="number" name="maxPrice" min="0" step="0.01" placeholder="Без ограничения">
+                    </label>
+                    <label>Сортировка
+                        <select name="sortOrder">
+                            <option value="">По умолчанию</option>
+                            <option value="asc">Сначала дешевле</option>
+                            <option value="desc">Сначала дороже</option>
+                        </select>
+                    </label>
+                    <button type="submit" class="button">Найти</button>
+                    <button type="reset" class="button button-secondary">Сбросить</button>
+                </form>
+                <p id="filter-error" class="form-message error" role="alert"></p>
                 <div class="booking-date">
                     <label for="booking-date">Дата бронирования:</label>
                     <input type="date" id="booking-date" required>

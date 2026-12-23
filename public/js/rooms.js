@@ -6,21 +6,57 @@ document.addEventListener("DOMContentLoaded", () => {
     ).toISOString().split("T")[0];
 
     bookingDateInput.min = localDate;
+    const filters = document.querySelector("#room-filters");
+    loadCategories(filters.elements.roomTypeId);
+
+    filters.addEventListener("submit", event => {
+        event.preventDefault();
+        const params = new URLSearchParams();
+        for (const [key, value] of new FormData(filters)) {
+            if (value.trim()) params.set(key, value.trim());
+        }
+        loadRooms(bookingDateInput, params.toString());
+    });
+
+    filters.addEventListener("reset", () => loadRooms(bookingDateInput));
     loadRooms(bookingDateInput);
 });
 
-async function loadRooms(bookingDateInput) {
+async function loadCategories(select) {
+    try {
+        const response = await fetch("/room-types");
+        if (!response.ok) throw new Error();
+        const categories = await response.json();
+        for (const category of categories) {
+            select.add(new Option(category.name, category.id));
+        }
+        select.disabled = false;
+    } catch {
+        document.querySelector("#filter-error").textContent =
+            "Не удалось загрузить категории. Остальные фильтры доступны.";
+    }
+}
+
+let currentRequest;
+
+async function loadRooms(bookingDateInput, query = "") {
     const roomList = document.querySelector("#room-list");
 
+    currentRequest?.abort();
+    currentRequest = new AbortController();
+    roomList.textContent = "Загрузка номеров...";
+
     try {
-        const response = await fetch("/rooms");
+        const response = await fetch(query ? "/rooms?" + query : "/rooms", {
+            signal: currentRequest.signal
+        });
         if (!response.ok) throw new Error("Не удалось загрузить номера.");
 
         const rooms = await response.json();
         roomList.innerHTML = "";
 
         if (rooms.length === 0) {
-            roomList.textContent = "Номера пока отсутствуют.";
+            roomList.textContent = query ? "По этим условиям номеров нет. Измените фильтры." : "Номера пока отсутствуют.";
             return;
         }
 
@@ -81,6 +117,8 @@ async function loadRooms(bookingDateInput) {
             roomList.appendChild(card);
         });
     } catch (error) {
-        roomList.textContent = error.message;
+        if (error.name !== "AbortError") {
+            roomList.textContent = "Не удалось загрузить номера. Попробуйте ещё раз.";
+        }
     }
 }

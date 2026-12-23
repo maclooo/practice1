@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Booking — Регистрация</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">Hotel Booking</h1>
+            <nav class="navigation">
+                <a href="index.html">Главная</a>
+                <a href="rooms.html">Номера</a>
+                <a href="about.html">О нас</a>
+                <a href="login.html">Войти</a>
+            </nav>
+        </div>
+    </header>
+    <main>
+        <section class="section">
+            <div class="container">
+                <h2>Регистрация</h2>
+                <form id="register-form">
+                    <label for="full-name">ФИО</label>
+                    <input id="full-name" autocomplete="name" required pattern=".*\S.*">
+                    <label for="email">Электронная почта</label>
+                    <input id="email" type="email" autocomplete="email" required>
+                    <label for="password">Пароль (от 6 символов)</label>
+                    <input id="password" type="password" autocomplete="new-password" minlength="6" required>
+                    <button class="button" type="submit">Зарегистрироваться</button>
+                </form>
+                <p id="register-message" class="form-message" role="status"></p>
+                <p class="auth-link"><a href="login.html">Войти в аккаунт</a></p>
+            </div>
+        </section>
+    </main>
+    <footer class="footer"><p>Hotel Booking 2026</p></footer>
+    <script src="js/navigation.js"></script>
+    <script src="js/register.js"></script>
+</body>
+</html>

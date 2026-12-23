@@ -39,7 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         links.push(["Выйти", null, logout]);
     } else {
-        links.push(["Войти", "login.html"]);
+        links.push(["Войти", "login.html"], ["Регистрация", "register.html"]);
     }
 
     navigation.replaceChildren();
