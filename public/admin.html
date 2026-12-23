@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Booking — Администрирование</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">Hotel Booking</h1>
+            <nav class="navigation">
+                <a href="index.html">Главная</a>
+                <a href="rooms.html">Номера</a>
+                <a href="manager.html">Заказы</a>
+                <a href="admin.html">Администрирование</a>
+            </nav>
+        </div>
+    </header>
+    <main>
+        <section class="section">
+            <div class="container">
+                <h2>Добавить номер</h2>
+                <form id="add-room-form">
+                    <input id="new-room-number" placeholder="Номер комнаты" required>
+                    <select id="new-room-type" required></select>
+                    <button class="button" type="submit">Добавить номер</button>
+                </form>
+                <p id="admin-message" class="form-message"></p>
+                <h2>Список номеров</h2>
+                <div id="admin-rooms-list"><p>Загрузка номеров...</p></div>
+                <h2>Заказы</h2>
+                <p>Администратор также может просматривать и изменять заказы.</p>
+                <div id="orders-list"><p>Загрузка заказов...</p></div>
+            </div>
+        </section>
+    </main>
+    <footer class="footer"><p>Hotel Booking 2026</p></footer>
+    <script src="js/manager.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>
