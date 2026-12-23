@@ -22,7 +22,7 @@ const rawBookings = [
       { name: "Трансфер", price: 1500, qty: 1 },
     ],
     paymentMethod: "Карта",
-    status: "Подтв.",
+    status: "Подтверждён",
   },
   {
     id: 102,
@@ -35,7 +35,7 @@ const rawBookings = [
       { name: "Ужин", price: 1800, qty: 1 },
     ],
     paymentMethod: "СБП",
-    status: "Заверш.",
+    status: "Подтверждён",
   },
   {
     id: 103,
@@ -48,7 +48,7 @@ const rawBookings = [
       { name: "Позд. выезд", price: 1500, qty: 1 },
     ],
     paymentMethod: "Карта",
-    status: "Ожид.",
+    status: "Новый",
   },
   {
     id: 104,
@@ -58,7 +58,7 @@ const rawBookings = [
     rooms: [{ number: "104", type: "Стандарт", price: 3500 }],
     services: [{ name: "Парковка", price: 500, qty: 2 }],
     paymentMethod: "Нал.",
-    status: "Заверш.",
+    status: "Подтверждён",
   },
   {
     id: 105,
@@ -74,7 +74,7 @@ const rawBookings = [
       { name: "Завтрак", price: 800, qty: 4 },
     ],
     paymentMethod: "Карта",
-    status: "Подтв.",
+    status: "Подтверждён",
   },
   {
     id: 106,
@@ -84,7 +84,7 @@ const rawBookings = [
     rooms: [{ number: "101", type: "Стандарт", price: 3500 }],
     services: [{ name: "Завтрак", price: 800, qty: 1 }],
     paymentMethod: "СБП",
-    status: "Отмен.",
+    status: "Отменён",
   },
   {
     id: 107,
@@ -100,7 +100,7 @@ const rawBookings = [
       { name: "Парковка", price: 500, qty: 3 },
     ],
     paymentMethod: "Карта",
-    status: "Подтв.",
+    status: "Подтверждён",
   },
 ];
 
