@@ -6,10 +6,10 @@ document.addEventListener("DOMContentLoaded", () => {
     ).toISOString().split("T")[0];
 
     bookingDateInput.min = localDate;
-    loadRooms();
+    loadRooms(bookingDateInput);
 });
 
-async function loadRooms() {
+async function loadRooms(bookingDateInput) {
     const roomList = document.querySelector("#room-list");
 
     try {
