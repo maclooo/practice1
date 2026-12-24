@@ -116,7 +116,7 @@ npm start
 | MANAGER | manager@example.com | Manager123456 |
 | ADMIN | admin@example.com | Admin123456 |
 
-Учётные записи создаются командой `npx prisma db seed`. Пароли сохраняются в базе в виде bcrypt-хешей. Не используйте эти тестовые пароли в реальной системе.
+Учётные записи создаются командой `npx prisma db seed`. Пароли сохраняются в базе в виде bcrypt-хешей.
 
 ## Тестирование
 
