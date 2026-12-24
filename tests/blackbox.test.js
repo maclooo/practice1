@@ -134,6 +134,24 @@ test('USER cannot view manager bookings', async () => {
   assert.equal(res.status, 403);
 });
 
+test('MANAGER receives the guest phone numbers as strings', async () => {
+  const login = await fetch(BASE_URL + '/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'manager@example.com', password: 'Manager123456' })
+  });
+  assert.equal(login.status, 200);
+  const { token } = await login.json();
+  const res = await fetch(BASE_URL + '/manager/bookings', {
+    headers: { Authorization: 'Bearer ' + token }
+  });
+  assert.equal(res.status, 200);
+  const orders = await res.json();
+  const order = orders.find(item => item.id === 101);
+  assert.ok(order);
+  assert.deepEqual(order.guest.phones, ['+7-911-111-22-33', '+7-921-444-55-66']);
+});
+
 test('USER cannot add rooms', async () => {
   const loginRes = await fetch(BASE_URL + '/login', {
     method: 'POST',

@@ -69,8 +69,7 @@ app.post('/register', async (req, res) => {
         fullName,
         email,
         password: hashedPassword,
-        role: 'USER',
-        phones: []
+        role: 'USER'
       }
     });
     res.status(201).json({ id: guest.id, email: guest.email, role: guest.role });
@@ -397,7 +396,12 @@ app.get('/manager/bookings', authMiddleware, requireRole('MANAGER', 'ADMIN'), as
     where: { status: { not: 'В корзине' } },
     include: {
       guest: {
-        select: { id: true, fullName: true, email: true, phones: true }
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          phones: { select: { number: true }, orderBy: { id: 'asc' } }
+        }
       },
       bookingRooms: {
         include: { room: { include: { roomType: true } } }
@@ -409,7 +413,13 @@ app.get('/manager/bookings', authMiddleware, requireRole('MANAGER', 'ADMIN'), as
     orderBy: [{ bookingDate: 'desc' }, { id: 'desc' }]
   });
 
-  res.json(bookings);
+  res.json(bookings.map(booking => ({
+    ...booking,
+    guest: {
+      ...booking.guest,
+      phones: booking.guest.phones.map(phone => phone.number)
+    }
+  })));
 });
 
 app.put('/manager/bookings/:id/status', authMiddleware, requireRole('MANAGER', 'ADMIN'), bookingTransaction(async (req, tx) => {

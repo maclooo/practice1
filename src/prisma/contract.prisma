@@ -6,10 +6,22 @@ capabilities {
 }
 
 model Guest {
-  id       Int       @id @default(autoincrement())
+  id       Int          @id @default(autoincrement())
   fullName String
-  phones   String[]
+  phones   GuestPhone[]
+  email    String?      @unique
+  password String?
+  role     String       @default("USER")
   bookings Booking[]
+}
+
+model GuestPhone {
+  id      Int    @id @default(autoincrement())
+  guestId Int
+  number  String
+  guest   Guest  @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@unique([guestId, number])
 }
 
 model RoomType {

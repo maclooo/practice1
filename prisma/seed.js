@@ -105,24 +105,27 @@ const rawBookings = [
 ];
 
 async function main() {
-  const guestsByName = new Map();
   const roomTypesByName = new Map();
   const roomsByNumber = new Map();
   const servicesByName = new Map();
 
   for (const row of rawBookings) {
-    let guest = guestsByName.get(row.guest);
+    const numbers = [...new Set(row.phones)];
+    let guest = await prisma.guest.findFirst({
+      where: {
+        fullName: row.guest,
+        email: null,
+        AND: numbers.map(number => ({ phones: { some: { number } } })),
+      },
+      orderBy: { id: "asc" },
+    });
     if (!guest) {
-      guest = await prisma.guest.findFirst({
-        where: { fullName: row.guest, email: null, phones: { equals: row.phones } },
-        orderBy: { id: "asc" },
+      guest = await prisma.guest.create({
+        data: {
+          fullName: row.guest,
+          phones: { create: numbers.map(number => ({ number })) },
+        },
       });
-      if (!guest) {
-        guest = await prisma.guest.create({
-          data: { fullName: row.guest, phones: row.phones },
-        });
-      }
-      guestsByName.set(row.guest, guest);
     }
 
     const bookingRoomsData = [];
@@ -220,8 +223,7 @@ async function main() {
         fullName: account.fullName,
         email: account.email,
         password,
-        role: account.role,
-        phones: []
+        role: account.role
       }
     });
   }
