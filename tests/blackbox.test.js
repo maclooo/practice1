@@ -87,6 +87,22 @@ test('POST /bookings/add-room denies access without token', async () => {
   assert.equal(res.status, 401);
 });
 
+test('POST /bookings/add-room rejects past dates for an authenticated guest', async () => {
+  const login = await fetch(BASE_URL + '/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'testuser@example.com', password: 'Test123456' })
+  });
+  const { token } = await login.json();
+  const res = await fetch(BASE_URL + '/bookings/add-room', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ roomId: 1, bookingDate: '2000-01-01' })
+  });
+  assert.equal(res.status, 400);
+  assert.match((await res.json()).error, /прошедшую дату/);
+});
+
 test('POST /register does not allow assigning ADMIN role', async () => {
   const email = `role-test-${Date.now()}@example.com`;
   const res = await fetch(BASE_URL + '/register', {

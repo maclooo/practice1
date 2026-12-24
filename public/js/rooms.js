@@ -1,11 +1,10 @@
+function hotelToday() {
+    return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Moscow" });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     const bookingDateInput = document.querySelector("#booking-date");
-    const today = new Date();
-    const localDate = new Date(
-        today.getTime() - today.getTimezoneOffset() * 60000
-    ).toISOString().split("T")[0];
-
-    bookingDateInput.min = localDate;
+    bookingDateInput.min = hotelToday();
     const filters = document.querySelector("#room-filters");
     loadCategories(filters.elements.roomTypeId);
 
@@ -90,6 +89,12 @@ async function loadRooms(bookingDateInput, query = "") {
 
                 if (!bookingDate) {
                     alert("Выберите дату бронирования.");
+                    return;
+                }
+
+                bookingDateInput.min = hotelToday();
+                if (bookingDate < bookingDateInput.min) {
+                    alert("Нельзя забронировать номер на прошедшую дату.");
                     return;
                 }
 

@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { PrismaClient } = require('@prisma/client');
 const { PrismaPg } = require('@prisma/adapter-pg');
+const { validateLogin, validateRoomUpdate, calculateBookingTotal, isPastBookingDate } = require('./helpers');
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -81,7 +82,7 @@ app.post('/register', async (req, res) => {
 app.post('/login', async (req, res) => {
   const { email, password } = req.body;
 
-  if (!email || !password) {
+  if (!validateLogin(email, password)) {
     return res.status(400).json({ error: 'Заполните все поля' });
   }
 
@@ -171,19 +172,13 @@ app.put('/rooms/:id', authMiddleware, requireRole('ADMIN'), async (req, res) => 
     return res.status(404).json({ error: 'Номер не найден' });
   }
 
-  if (!number && !roomTypeId) {
+  if (!validateRoomUpdate(number, roomTypeId)) {
     return res.status(400).json({ error: 'Неверные данные для обновления' });
   }
 
   const data = {};
-  if (number) data.number = String(number).trim();
-  if (roomTypeId) {
-    const parsedRoomTypeId = Number(roomTypeId);
-    if (!Number.isInteger(parsedRoomTypeId) || parsedRoomTypeId <= 0) {
-      return res.status(400).json({ error: 'Некорректный тип номера' });
-    }
-    data.roomTypeId = parsedRoomTypeId;
-  }
+  if (number !== undefined) data.number = String(number).trim();
+  if (roomTypeId !== undefined) data.roomTypeId = Number(roomTypeId);
 
   try {
     const room = await prisma.room.update({
@@ -197,39 +192,66 @@ app.put('/rooms/:id', authMiddleware, requireRole('ADMIN'), async (req, res) => 
   }
 });
 
-app.post('/bookings/add-room', authMiddleware, async (req, res) => {
+const cancelledStatuses = ['Отменён', 'Отмен.'];
+
+function hasBookingConflict(tx, bookingDate, roomIds) {
+  return tx.bookingRoom.findFirst({
+    where: {
+      roomId: { in: roomIds },
+      booking: { bookingDate, status: { notIn: [...cancelledStatuses, 'В корзине'] } }
+    },
+    select: { id: true }
+  });
+}
+
+function bookingTransaction(action) {
+  return async (req, res) => {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const { httpStatus = 200, ...body } = await prisma.$transaction(
+          tx => action(req, tx),
+          { isolationLevel: 'Serializable' }
+        );
+        return res.status(httpStatus).json(body);
+      } catch (error) {
+        if (error.code !== 'P2034' && error.cause?.kind !== 'TransactionWriteConflict') throw error;
+        if (attempt === 3) {
+          return res.status(409).json({ error: 'Данные заказа изменились. Повторите попытку.' });
+        }
+      }
+    }
+  };
+}
+
+app.post('/bookings/add-room', authMiddleware, bookingTransaction(async (req, tx) => {
   const { roomId, bookingDate } = req.body;
   const parsedRoomId = Number(roomId);
   const targetDate = parseBookingDate(bookingDate);
 
   if (!Number.isInteger(parsedRoomId) || parsedRoomId <= 0 || !targetDate) {
-    return res.status(400).json({ error: 'Укажите корректный номер и дату' });
+    return { httpStatus: 400, error: 'Укажите корректный номер и дату' };
   }
 
-  const room = await prisma.room.findUnique({
+  if (isPastBookingDate(targetDate)) {
+    return { httpStatus: 400, error: 'Нельзя забронировать номер на прошедшую дату.' };
+  }
+
+  const room = await tx.room.findUnique({
     where: { id: parsedRoomId },
     include: { roomType: true }
   });
 
   if (!room) {
-    return res.status(404).json({ error: 'Номер не найден' });
+    return { httpStatus: 404, error: 'Номер не найден' };
   }
 
-  const alreadyBooked = await prisma.bookingRoom.findFirst({
-    where: {
-      roomId: room.id,
-      booking: {
-        bookingDate: targetDate,
-        status: { notIn: ['Отменён', 'Отмен.', 'В корзине'] }
-      }
-    }
-  });
+  const alreadyBooked = await hasBookingConflict(tx, targetDate, [room.id]);
 
   if (alreadyBooked) {
-    return res.status(409).json({ error: 'Номер уже занят на эту дату' });
+    return { httpStatus: 409, error: 'Номер уже занят на эту дату' };
   }
 
-  let booking = await prisma.booking.findFirst({
+  let booking = await tx.booking.findFirst({
     where: {
       guestId: req.user.id,
       status: 'В корзине'
@@ -238,11 +260,11 @@ app.post('/bookings/add-room', authMiddleware, async (req, res) => {
   });
 
   if (booking && booking.bookingDate.getTime() !== targetDate.getTime()) {
-    return res.status(409).json({ error: 'В корзине уже есть номера на другую дату. Оформите заказ или удалите номера.' });
+    return { httpStatus: 409, error: 'В корзине уже есть номера на другую дату. Оформите заказ или удалите номера.' };
   }
 
   if (!booking) {
-    booking = await prisma.booking.create({
+    booking = await tx.booking.create({
       data: {
         guestId: req.user.id,
         bookingDate: targetDate,
@@ -252,7 +274,7 @@ app.post('/bookings/add-room', authMiddleware, async (req, res) => {
     });
   }
 
-  const duplicate = await prisma.bookingRoom.findUnique({
+  const duplicate = await tx.bookingRoom.findUnique({
     where: {
       bookingId_roomId: {
         bookingId: booking.id,
@@ -262,10 +284,10 @@ app.post('/bookings/add-room', authMiddleware, async (req, res) => {
   });
 
   if (duplicate) {
-    return res.status(409).json({ error: 'Этот номер уже добавлен в корзину' });
+    return { httpStatus: 409, error: 'Этот номер уже добавлен в корзину' };
   }
 
-  const bookingRoom = await prisma.bookingRoom.create({
+  const bookingRoom = await tx.bookingRoom.create({
     data: {
       bookingId: booking.id,
       roomId: room.id,
@@ -273,18 +295,19 @@ app.post('/bookings/add-room', authMiddleware, async (req, res) => {
     }
   });
 
-  const total = await prisma.bookingRoom.aggregate({
+  const total = await tx.bookingRoom.aggregate({
     where: { bookingId: booking.id },
     _sum: { priceAtBooking: true }
   });
 
-  res.status(201).json({
+  return {
+    httpStatus: 201,
     message: 'Номер добавлен в корзину',
     totalPrice: Number(total._sum.priceAtBooking || 0),
     booking,
     bookingRoom
-  });
-});
+  };
+}));
 
 app.get('/cart', authMiddleware, async (req, res) => {
   const booking = await prisma.booking.findFirst({
@@ -301,10 +324,7 @@ app.get('/cart', authMiddleware, async (req, res) => {
     return res.json({ booking: null, rooms: [], totalPrice: 0 });
   }
 
-  const totalPrice = booking.bookingRooms.reduce(
-    (sum, item) => sum + Number(item.priceAtBooking),
-    0
-  );
+  const totalPrice = calculateBookingTotal(booking.bookingRooms);
 
   res.json({
     booking,
@@ -313,9 +333,9 @@ app.get('/cart', authMiddleware, async (req, res) => {
   });
 });
 
-app.delete('/cart/:bookingRoomId', authMiddleware, async (req, res) => {
+app.delete('/cart/:bookingRoomId', authMiddleware, bookingTransaction(async (req, tx) => {
   const bookingRoomId = Number(req.params.bookingRoomId);
-  const item = await prisma.bookingRoom.findFirst({
+  const item = await tx.bookingRoom.findFirst({
     where: {
       id: bookingRoomId,
       booking: { guestId: req.user.id, status: 'В корзине' }
@@ -323,34 +343,43 @@ app.delete('/cart/:bookingRoomId', authMiddleware, async (req, res) => {
   });
 
   if (!item) {
-    return res.status(404).json({ error: 'Номер не найден в корзине' });
+    return { httpStatus: 404, error: 'Номер не найден в корзине' };
   }
 
-  await prisma.bookingRoom.delete({ where: { id: item.id } });
+  await tx.bookingRoom.delete({ where: { id: item.id } });
 
-  const remaining = await prisma.bookingRoom.count({
+  const remaining = await tx.bookingRoom.count({
     where: { bookingId: item.bookingId }
   });
 
   if (remaining === 0) {
-    await prisma.booking.delete({ where: { id: item.bookingId } });
+    await tx.booking.delete({ where: { id: item.bookingId } });
   }
 
-  res.json({ message: 'Номер удалён из корзины' });
-});
+  return { message: 'Номер удалён из корзины' };
+}));
 
-app.post('/cart/checkout', authMiddleware, async (req, res) => {
-  const booking = await prisma.booking.findFirst({
+app.post('/cart/checkout', authMiddleware, bookingTransaction(async (req, tx) => {
+  const booking = await tx.booking.findFirst({
     where: { guestId: req.user.id, status: 'В корзине' },
     include: { bookingRooms: true },
     orderBy: { id: 'desc' }
   });
 
   if (!booking || booking.bookingRooms.length === 0) {
-    return res.status(400).json({ error: 'Корзина пуста' });
+    return { httpStatus: 400, error: 'Корзина пуста' };
   }
 
-  const updatedBooking = await prisma.booking.update({
+  if (isPastBookingDate(booking.bookingDate)) {
+    return { httpStatus: 400, error: 'Дата бронирования прошла. Удалите номера и выберите новую дату.' };
+  }
+
+  const roomIds = booking.bookingRooms.map(item => item.roomId);
+  if (await hasBookingConflict(tx, booking.bookingDate, roomIds)) {
+    return { httpStatus: 409, error: 'Один из номеров уже занят на эту дату. Измените корзину.' };
+  }
+
+  const updatedBooking = await tx.booking.update({
     where: { id: booking.id },
     data: { status: 'Новый' },
     include: {
@@ -360,8 +389,8 @@ app.post('/cart/checkout', authMiddleware, async (req, res) => {
     }
   });
 
-  res.json({ message: 'Заказ оформлен', booking: updatedBooking });
-});
+  return { message: 'Заказ оформлен', booking: updatedBooking };
+}));
 
 app.get('/manager/bookings', authMiddleware, requireRole('MANAGER', 'ADMIN'), async (req, res) => {
   const bookings = await prisma.booking.findMany({
@@ -383,27 +412,40 @@ app.get('/manager/bookings', authMiddleware, requireRole('MANAGER', 'ADMIN'), as
   res.json(bookings);
 });
 
-app.put('/manager/bookings/:id/status', authMiddleware, requireRole('MANAGER', 'ADMIN'), async (req, res) => {
+app.put('/manager/bookings/:id/status', authMiddleware, requireRole('MANAGER', 'ADMIN'), bookingTransaction(async (req, tx) => {
   const bookingId = Number(req.params.id);
   const { status } = req.body;
   const allowedStatuses = ['Новый', 'В обработке', 'Подтверждён', 'Отменён'];
 
   if (!Number.isInteger(bookingId) || bookingId <= 0 || !allowedStatuses.includes(status)) {
-    return res.status(400).json({ error: 'Некорректный заказ или статус' });
+    return { httpStatus: 400, error: 'Некорректный заказ или статус' };
   }
 
-  const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+  const booking = await tx.booking.findUnique({ where: { id: bookingId } });
   if (!booking || booking.status === 'В корзине') {
-    return res.status(404).json({ error: 'Заказ не найден' });
+    return { httpStatus: 404, error: 'Заказ не найден' };
   }
 
-  const updatedBooking = await prisma.booking.update({
+  if (cancelledStatuses.includes(booking.status) && status !== 'Отменён') {
+    if (isPastBookingDate(booking.bookingDate)) {
+      return { httpStatus: 400, error: 'Нельзя восстановить заказ на прошедшую дату.' };
+    }
+    const items = await tx.bookingRoom.findMany({
+      where: { bookingId },
+      select: { roomId: true }
+    });
+    if (await hasBookingConflict(tx, booking.bookingDate, items.map(item => item.roomId))) {
+      return { httpStatus: 409, error: 'Один из номеров уже занят на эту дату.' };
+    }
+  }
+
+  const updatedBooking = await tx.booking.update({
     where: { id: bookingId },
     data: { status }
   });
 
-  res.json({ message: 'Статус заказа обновлён', booking: updatedBooking });
-});
+  return { message: 'Статус заказа обновлён', booking: updatedBooking };
+}));
 
 async function start() {
   try {

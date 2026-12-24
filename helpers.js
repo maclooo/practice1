@@ -1,25 +1,25 @@
 function validateLogin(email, password) {
-  if (!email || !password) {
-    return false;
-  }
-  return true;
+  return typeof email === 'string' && email.trim().length > 0 &&
+    typeof password === 'string' && password.length > 0;
 }
 
 function validateRoomUpdate(number, roomTypeId) {
-  if (!number && !roomTypeId) {
-    return false;
-  }
-  if (roomTypeId !== undefined && Number(roomTypeId) <= 0) {
-    return false;
-  }
-  return true;
+  if (number === undefined && roomTypeId === undefined) return false;
+  if (number !== undefined && (number === null || !String(number).trim())) return false;
+  if (roomTypeId === undefined) return true;
+  const id = Number(roomTypeId);
+  return Number.isInteger(id) && id > 0;
 }
 
-function calculateBookingTotal(pricePerNight, nights) {
-  if (pricePerNight <= 0 || nights <= 0) {
-    throw new Error('Цена и количество ночей должны быть больше нуля');
-  }
-  return pricePerNight * nights;
+function calculateBookingTotal(rooms) {
+  const kopecks = rooms.reduce((sum, item) => sum + Math.round(Number(item.priceAtBooking) * 100), 0);
+  return kopecks / 100;
 }
 
-module.exports = { validateLogin, validateRoomUpdate, calculateBookingTotal };
+const hotelDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow' });
+
+function isPastBookingDate(date, now = new Date()) {
+  return date.toISOString().slice(0, 10) < hotelDate.format(now);
+}
+
+module.exports = { validateLogin, validateRoomUpdate, calculateBookingTotal, isPastBookingDate };

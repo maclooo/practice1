@@ -113,12 +113,15 @@ async function main() {
   for (const row of rawBookings) {
     let guest = guestsByName.get(row.guest);
     if (!guest) {
-      guest = await prisma.guest.create({
-        data: {
-          fullName: row.guest,
-          phones: row.phones,
-        },
+      guest = await prisma.guest.findFirst({
+        where: { fullName: row.guest, email: null, phones: { equals: row.phones } },
+        orderBy: { id: "asc" },
       });
+      if (!guest) {
+        guest = await prisma.guest.create({
+          data: { fullName: row.guest, phones: row.phones },
+        });
+      }
       guestsByName.set(row.guest, guest);
     }
 
